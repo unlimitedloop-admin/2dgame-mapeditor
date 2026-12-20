@@ -148,6 +148,7 @@ public partial class MainForm : Form
         BindEnemyDefinitions();
         BindObjectList();
         BindEntityBulkDelete();
+        BindSpawnGroups();
         BindMarkerColorPanel();
         BindPageNavigationController();
         

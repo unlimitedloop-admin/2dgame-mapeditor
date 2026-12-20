@@ -22,6 +22,18 @@ public sealed class EntityProperties
     /// <summary>null ならゲーム側既定の true。</summary>
     public bool? DespawnOffscreen { get; set; }
 
+    /// <summary>
+    /// 所属する敵出現グループの Id（Stage.SpawnGroups）。null なら未所属（従来の単体配置）。
+    /// グループはステージごとの定義なので、EntityTemplate（プロジェクト共有）の値としては使わない。
+    /// </summary>
+    public string? SpawnGroup { get; set; }
+
+    /// <summary>
+    /// この地点だけの出現間隔（フレーム）。null ならグループの基本間隔を継承する。
+    /// SpawnGroup が null のときは指定できない。
+    /// </summary>
+    public int? SpawnIntervalFrames { get; set; }
+
     public void Normalize()
     {
         Kind ??= string.Empty;
@@ -30,17 +42,39 @@ public sealed class EntityProperties
         if (string.IsNullOrWhiteSpace(Palette)) Palette = null;
         if (string.IsNullOrWhiteSpace(Facing)) Facing = null;
         if (string.IsNullOrWhiteSpace(Respawn)) Respawn = null;
+        if (string.IsNullOrWhiteSpace(SpawnGroup)) SpawnGroup = null;
+    }
+
+    /// <summary>
+    /// 出現グループ関連の値を取り除く（テンプレート用）。
+    /// </summary>
+    public void ClearSpawnSettings()
+    {
+        SpawnGroup = null;
+        SpawnIntervalFrames = null;
     }
 
     public EntityProperties Clone()
     {
         return new EntityProperties
         {
-            Kind             = Kind,
-            Palette          = Palette,
-            Facing           = Facing,
-            Respawn          = Respawn,
-            DespawnOffscreen = DespawnOffscreen,
+            Kind                = Kind,
+            Palette             = Palette,
+            Facing              = Facing,
+            Respawn             = Respawn,
+            DespawnOffscreen    = DespawnOffscreen,
+            SpawnGroup          = SpawnGroup,
+            SpawnIntervalFrames = SpawnIntervalFrames,
         };
     }
+
+    /// <summary>全項目が等しいか。</summary>
+    public bool SameAs(EntityProperties other)
+        => Kind == other.Kind
+        && Palette == other.Palette
+        && Facing == other.Facing
+        && Respawn == other.Respawn
+        && DespawnOffscreen == other.DespawnOffscreen
+        && SpawnGroup == other.SpawnGroup
+        && SpawnIntervalFrames == other.SpawnIntervalFrames;
 }
