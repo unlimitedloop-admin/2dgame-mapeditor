@@ -138,6 +138,15 @@ public partial class MainForm
     }
 
     /// <summary>
+    /// 隣接部屋設定時のスクロール自動設定種別を EditorContext へ反映する。
+    /// 起動時とOptionsダイアログOK確定時の両方から呼ばれる。
+    /// </summary>
+    private void ApplyAutoScrollTypeOnConnect()
+    {
+        _context.AutoScrollTypeOnConnect = _config.AutoScrollTypeOnConnect;
+    }
+
+    /// <summary>
     /// NumberDisplayFormat設定を各コントロールへ反映する。
     /// 起動時とOptionsダイアログOK確定時の両方から呼ばれる。
     /// </summary>

@@ -64,6 +64,7 @@ public class IniConfigRepository : IConfigRepository
         config.DefaultProjectSaveDirectory = GetString(values, nameof(config.DefaultProjectSaveDirectory), config.DefaultProjectSaveDirectory);
         config.DefaultClearTileId = (byte)GetInt(values, nameof(config.DefaultClearTileId), config.DefaultClearTileId);
         config.UseStageDirectoryForExport = GetBool(values, nameof(config.UseStageDirectoryForExport), config.UseStageDirectoryForExport);
+        config.AutoScrollTypeOnConnect = GetEnum(values, nameof(config.AutoScrollTypeOnConnect), config.AutoScrollTypeOnConnect);
 
         return config;
     }
@@ -113,6 +114,7 @@ public class IniConfigRepository : IConfigRepository
             $"{nameof(config.DefaultProjectSaveDirectory)}={config.DefaultProjectSaveDirectory}",
             $"{nameof(config.DefaultClearTileId)}={config.DefaultClearTileId}",
             $"{nameof(config.UseStageDirectoryForExport)}={config.UseStageDirectoryForExport}",
+            $"{nameof(config.AutoScrollTypeOnConnect)}={config.AutoScrollTypeOnConnect}",
         };
 
         File.WriteAllLines(_filePath, lines);

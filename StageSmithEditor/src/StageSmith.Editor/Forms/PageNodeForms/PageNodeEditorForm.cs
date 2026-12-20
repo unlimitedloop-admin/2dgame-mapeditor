@@ -433,7 +433,8 @@ public partial class PageNodeEditorForm : Form
         var oldEnable  = page.Enable;
         var oldRemarks = page.Remarks;
 
-        var newHeader  = dialog.ResultHeader;
+        var newHeader  = dialog.ResultHeader
+            .WithAutoScrollForNewConnections(oldHeader, _context.AutoScrollTypeOnConnect);
         var newEnable  = dialog.ResultEnable;
         var newRemarks = dialog.ResultRemarks;
 
@@ -984,6 +985,8 @@ public partial class PageNodeEditorForm : Form
         // ConnectDirectionをConnectPagesに渡すためPageNodeEditorForm内のConnectPagesを呼ぶ
         var sh = sourcePage.Header;
         var th = targetPage.Header;
+        var shBefore = sh;
+        var thBefore = th;
 
         switch (dialog.SelectedDirection)
         {
@@ -1001,8 +1004,8 @@ public partial class PageNodeEditorForm : Form
                 sh.FrontPage = th.RoomId; th.BackPage  = sh.RoomId; break;
         }
 
-        sourcePage.Header = sh;
-        targetPage.Header = th;
+        sourcePage.Header = sh.WithAutoScrollForNewConnections(shBefore, _context.AutoScrollTypeOnConnect);
+        targetPage.Header = th.WithAutoScrollForNewConnections(thBefore, _context.AutoScrollTypeOnConnect);
 
         _nodeEditView.Invalidate();
         UpdateInfoDisplay(pageIndex.Value);
@@ -1056,10 +1059,12 @@ public partial class PageNodeEditorForm : Form
     /// <summary>
     /// source → new の方向に双方向接続を設定する。
     /// </summary>
-    private static void ConnectPages(Page source, Page target, Direction direction)
+    private void ConnectPages(Page source, Page target, Direction direction)
     {
         var sh = source.Header;
         var th = target.Header;
+        var shBefore = sh;
+        var thBefore = th;
 
         switch (direction)
         {
@@ -1081,8 +1086,8 @@ public partial class PageNodeEditorForm : Form
                 break;
         }
 
-        source.Header = sh;
-        target.Header = th;
+        source.Header = sh.WithAutoScrollForNewConnections(shBefore, _context.AutoScrollTypeOnConnect);
+        target.Header = th.WithAutoScrollForNewConnections(thBefore, _context.AutoScrollTypeOnConnect);
     }
 
     /// <summary>

@@ -188,4 +188,28 @@ public struct PageHeader
     /// struct の値コピーなので全フィールドがそのままコピーされる。
     /// </summary>
     public readonly PageHeader Clone() => this;
+
+    /// <summary>
+    /// 隣接部屋（左右上下）が「未接続(0xFF) → 接続済み」へ変わった方向について、
+    /// その方向のスクロール種別が None のままなら <paramref name="autoType"/> を設定した
+    /// ヘッダーを返す（エディタ専用の入力補助。.bin/.def の仕様には影響しない）。
+    ///
+    /// ・接続先を別の部屋に付け替えただけの場合は何もしない（意図的な None を壊さないため）。
+    /// ・スクロールが None 以外に設定済みの場合は上書きしない。
+    /// ・<paramref name="autoType"/> が None の場合は機能OFFとして何もしない。
+    /// </summary>
+    /// <param name="before">変更前のヘッダー（接続状態の比較元）。</param>
+    /// <param name="autoType">補完するスクロール種別。</param>
+    public readonly PageHeader WithAutoScrollForNewConnections(in PageHeader before, ScrollType autoType)
+    {
+        var h = this;
+        if (autoType == ScrollType.None) return h;
+
+        var value = (byte)autoType;
+        if (before.LeftPage  == 0xFF && h.LeftPage  != 0xFF && h.ScrollLeft  == (byte)ScrollType.None) h.ScrollLeft  = value;
+        if (before.RightPage == 0xFF && h.RightPage != 0xFF && h.ScrollRight == (byte)ScrollType.None) h.ScrollRight = value;
+        if (before.UpPage    == 0xFF && h.UpPage    != 0xFF && h.ScrollUp    == (byte)ScrollType.None) h.ScrollUp    = value;
+        if (before.DownPage  == 0xFF && h.DownPage  != 0xFF && h.ScrollDown  == (byte)ScrollType.None) h.ScrollDown  = value;
+        return h;
+    }
 }

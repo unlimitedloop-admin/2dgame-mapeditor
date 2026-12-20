@@ -149,7 +149,7 @@ public partial class MainForm
                 CancelDrag();
                 _selectionTool?.ClearSelection();
                 _objectTool?.ClearSelection();
-                _objectPalette.SetPlayerStartMode(false);
+                _objectPalette.SetPointModesOff();
                 _mapView.Invalidate();
                 return true;
 

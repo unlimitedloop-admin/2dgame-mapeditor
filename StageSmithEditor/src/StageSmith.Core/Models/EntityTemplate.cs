@@ -29,6 +29,9 @@ public sealed class EntityTemplate
         if (TileIndex < 0) TileIndex = 0;
         Properties ??= new EntityProperties();
         Properties.Normalize();
+
+        // 出現グループはステージごとの定義のため、プロジェクト共有のテンプレートでは持たない
+        Properties.ClearSpawnSettings();
     }
 
     /// <summary>
@@ -36,7 +39,7 @@ public sealed class EntityTemplate
     /// </summary>
     public EntityPlacement CreatePlacement(string entityId, int x, int y)
     {
-        return new EntityPlacement
+        var placement = new EntityPlacement
         {
             EntityId   = entityId,
             TemplateId = Id,
@@ -45,5 +48,9 @@ public sealed class EntityTemplate
             Y          = y,
             Properties = Properties.Clone(),
         };
+
+        // 配置直後は常に未所属
+        placement.Properties.ClearSpawnSettings();
+        return placement;
     }
 }

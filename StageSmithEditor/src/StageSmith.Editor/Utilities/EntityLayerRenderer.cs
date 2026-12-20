@@ -21,6 +21,7 @@ public sealed class EntityLayerRenderer
     private static readonly Color FootMarkerColor = Color.Yellow;
     private static readonly Color MissingColor = Color.OrangeRed;
     private static readonly Color PlayerStartColor = Color.LimeGreen;
+    private static readonly Color ContinueRespawnColor = Color.Orange;
 
     private readonly SpriteSheetImageCache _imageCache;
     private readonly Func<EditorProject?> _getProject;
@@ -84,6 +85,10 @@ public sealed class EntityLayerRenderer
         if (_getStage()?.PlayerStart is { } start && start.PageId == page.Id)
             DrawPlayerStart(g, start.X, start.Y, offsetX, offsetY, scale, preview: false, showFoot: toolActive);
 
+        if (page.ContinueRespawn is { } cont)
+            DrawPlayerStart(g, cont.X, cont.Y, offsetX, offsetY, scale, preview: false, showFoot: toolActive,
+                ContinueRespawnColor, Color.SaddleBrown, "CONTINUE");
+
         if (!toolActive) return;
 
         if (_tool.SelectedEntity is { } selected)
@@ -125,6 +130,13 @@ public sealed class EntityLayerRenderer
             return;
         }
 
+        if (_tool.IsPlacingContinuePoint)
+        {
+            DrawPlayerStart(g, foot.X, foot.Y, offsetX, offsetY, scale, preview: true, showFoot: true,
+                ContinueRespawnColor, Color.SaddleBrown, "CONTINUE");
+            return;
+        }
+
         var template = _getTemplate();
         if (template == null) return;
 
@@ -147,21 +159,22 @@ public sealed class EntityLayerRenderer
     /// プレイヤー開始位置のマーカー（緑の枠＋"START"）。スプライトではなく目安の枠で表す。
     /// </summary>
     private static void DrawPlayerStart(Graphics g, int footX, int footY, int offsetX, int offsetY, float scale,
-        bool preview, bool showFoot)
+        bool preview, bool showFoot, Color? color = null, Color? labelBack = null, string text = "START")
     {
+        var markerColor = color ?? PlayerStartColor;
+        var backColor = labelBack ?? Color.DarkGreen;
         var rect = ToScreen(EntityGeometry.GetPlayerStartBounds(footX, footY), offsetX, offsetY, scale);
         var alpha = preview ? 70 : 140;
 
-        using (var fill = new SolidBrush(Color.FromArgb(alpha, PlayerStartColor)))
+        using (var fill = new SolidBrush(Color.FromArgb(alpha, markerColor)))
             g.FillRectangle(fill, rect);
 
-        using (var pen = new Pen(Color.FromArgb(preview ? 160 : 255, PlayerStartColor), 2))
+        using (var pen = new Pen(Color.FromArgb(preview ? 160 : 255, markerColor), 2))
             g.DrawRectangle(pen, rect.X, rect.Y, rect.Width - 1, rect.Height - 1);
 
         using var font = new Font("Yu Gothic UI", 7f, FontStyle.Bold);
-        using var back = new SolidBrush(Color.FromArgb(preview ? 100 : 180, Color.DarkGreen));
+        using var back = new SolidBrush(Color.FromArgb(preview ? 100 : 180, backColor));
         using var brush = new SolidBrush(Color.White);
-        var text = "START";
         var size = g.MeasureString(text, font);
         var labelX = rect.X + (rect.Width - size.Width) / 2;
         var labelY = rect.Y - size.Height;

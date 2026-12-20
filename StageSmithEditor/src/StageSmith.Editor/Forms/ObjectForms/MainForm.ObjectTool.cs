@@ -45,13 +45,20 @@ public partial class MainForm
         // （開始位置モード中なら解除してエンティティ配置に戻す）
         _objectPalette.TemplateSelected += _ =>
         {
-            _objectPalette.SetPlayerStartMode(false);
+            _objectPalette.SetPointModesOff();
             SetToolMode(EditorToolMode.Object);
         };
 
         _objectPalette.PlayerStartModeChanged += enabled =>
         {
             _objectTool.IsPlacingPlayerStart = enabled;
+            if (enabled)
+                SetToolMode(EditorToolMode.Object);
+        };
+
+        _objectPalette.ContinuePointModeChanged += enabled =>
+        {
+            _objectTool.IsPlacingContinuePoint = enabled;
             if (enabled)
                 SetToolMode(EditorToolMode.Object);
         };

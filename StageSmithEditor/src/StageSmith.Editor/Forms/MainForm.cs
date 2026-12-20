@@ -148,6 +148,7 @@ public partial class MainForm : Form
         BindEnemyDefinitions();
         BindObjectList();
         BindEntityBulkDelete();
+        BindSpawnGroups();
         BindMarkerColorPanel();
         BindPageNavigationController();
         
@@ -228,6 +229,7 @@ public partial class MainForm : Form
 
         ApplyViewStateFromConfig();
         ApplyNumberDisplayFormat();
+        ApplyAutoScrollTypeOnConnect();
     }
 
     private void MainForm_Load(object sender, EventArgs e)

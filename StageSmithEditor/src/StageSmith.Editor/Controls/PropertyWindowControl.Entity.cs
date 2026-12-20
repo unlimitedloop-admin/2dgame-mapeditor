@@ -16,6 +16,8 @@ public sealed partial class PropertyWindowControl
 
     private Label _playerStartLabel = null!;
     private Button _playerStartClearButton = null!;
+    private Label _continueRespawnLabel = null!;
+    private Button _continueRespawnClearButton = null!;
     private ComboBox _pageEnemyRespawnCombo = null!;
 
     private TextBox _entityIdTextBox = null!;
@@ -28,7 +30,23 @@ public sealed partial class PropertyWindowControl
     private ComboBox _entityRespawnCombo = null!;
     private ComboBox _entityDespawnCombo = null!;
 
+    // 出現設定（.def の properties.spawnGroup / spawnIntervalFrames）
+    private ComboBox _entitySpawnGroupCombo = null!;
+    private Button _entitySpawnManageButton = null!;
+    private Label _entitySpawnMaxLabel = null!;
+    private CheckBox _entitySpawnOverrideCheck = null!;
+    private NumericUpDown _entitySpawnIntervalNumeric = null!;
+    private Label _entitySpawnInfoLabel = null!;
+
+    private const int SpawnIntervalMaximum = 99999;
+
     private Control[] _entityEditors = [];
+
+    /// <summary>
+    /// 敵出現グループの管理ダイアログを開く要求。引数は表示中のエンティティ（無ければ null）。
+    /// 管理画面で新規作成したグループは、このエンティティの所属として選ばれる。
+    /// </summary>
+    public event Action<EntityPlacement?>? ManageSpawnGroupsRequested;
 
     /// <summary>プロパティ表示中のエンティティ（オブジェクトツールの選択）。</summary>
     private EntityPlacement? _entity;
@@ -95,6 +113,37 @@ public sealed partial class PropertyWindowControl
         return valueLabel;
     }
 
+    private Label AddContinueRespawnRow(string labelText)
+    {
+        var row = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            AutoSize = true,
+        };
+
+        var valueLabel = new Label
+        {
+            AutoSize = true,
+            Padding = new Padding(0, 6, 6, 0),
+            Text = "-",
+        };
+
+        _continueRespawnClearButton = new Button
+        {
+            Text = "クリア",
+            AutoSize = true,
+        };
+        _continueRespawnClearButton.Click += (_, _) => ClearContinueRespawn();
+
+        row.Controls.Add(valueLabel);
+        row.Controls.Add(_continueRespawnClearButton);
+
+        AddRow(CreateLabel(labelText), row);
+        return valueLabel;
+    }
+
     private ComboBox AddChoiceRow(string labelText, Action<ComboBox> fill)
     {
         var combo = new ComboBox
@@ -145,6 +194,77 @@ public sealed partial class PropertyWindowControl
         return numeric;
     }
 
+    private void AddSpawnRows()
+    {
+        // 出現グループ: コンボは行幅いっぱいに広げ（長い ID を切らない）、管理ボタンは下の行に置く
+        _entitySpawnGroupCombo = new ComboBox
+        {
+            Dock = DockStyle.Fill,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            DropDownWidth = 240,
+        };
+        AddRow(CreateLabel("Spawn Group"), _entitySpawnGroupCombo);
+
+        _entitySpawnManageButton = new Button
+        {
+            Text = "グループを管理...",
+            AutoSize = true,
+            Anchor = AnchorStyles.Left,
+            Margin = new Padding(3, 2, 3, 2),
+        };
+        _entitySpawnManageButton.Click += (_, _) =>
+        {
+            CommitEntityEdits();
+            ManageSpawnGroupsRequested?.Invoke(_entity);
+        };
+        AddRow(new Label(), _entitySpawnManageButton);
+
+        // 同時上限（グループ共通。ここでは編集しない）
+        _entitySpawnMaxLabel = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Text = "-" };
+        AddRow(CreateLabel("Max Active"), _entitySpawnMaxLabel);
+
+        // 間隔の上書き（チェック + 数値）
+        var intervalRow = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            AutoSize = true,
+        };
+
+        _entitySpawnOverrideCheck = new CheckBox
+        {
+            Text = "上書き",
+            AutoSize = true,
+            Margin = new Padding(0, 5, 4, 0),
+        };
+
+        _entitySpawnIntervalNumeric = new NumericUpDown
+        {
+            Minimum = 1,
+            Maximum = SpawnIntervalMaximum,
+            Value = 1,
+            Width = 70,
+            Margin = new Padding(0, 3, 4, 3),
+        };
+        EnableValidatedPaste(_entitySpawnIntervalNumeric);
+
+        intervalRow.Controls.Add(_entitySpawnOverrideCheck);
+        intervalRow.Controls.Add(_entitySpawnIntervalNumeric);
+        intervalRow.Controls.Add(new Label { Text = "F", AutoSize = true, Margin = new Padding(0, 7, 0, 0) });
+        AddRow(CreateLabel("Interval"), intervalRow);
+
+        // 有効間隔・再出現条件に応じた注記
+        _entitySpawnInfoLabel = new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(170, 0),
+            ForeColor = Color.DimGray,
+            Padding = new Padding(0, 4, 0, 4),
+        };
+        AddRow(new Label(), _entitySpawnInfoLabel);
+    }
+
     private void InitializeEntitySection()
     {
         AddHeader(EntityCaption, Color.FromArgb(170, 215, 255));
@@ -158,20 +278,31 @@ public sealed partial class PropertyWindowControl
         _entityFacingCombo = AddChoiceRow("Facing", ChoiceItem.FillFacing);
         _entityRespawnCombo = AddChoiceRow("Respawn", c => ChoiceItem.FillRespawn(c));
         _entityDespawnCombo = AddChoiceRow("Despawn", ChoiceItem.FillDespawn); // despawnOffscreen（ラベル列の幅に収めるため短縮）
+        AddSpawnRows();
 
         _entityEditors =
         [
             _entityIdTextBox, _entityTypeTextBox, _entityKindCombo,
             _entityXNumeric, _entityYNumeric, _entityPaletteCombo,
             _entityFacingCombo, _entityRespawnCombo, _entityDespawnCombo,
+            _entitySpawnGroupCombo, _entitySpawnOverrideCheck, _entitySpawnIntervalNumeric,
         ];
 
         // テキスト・数値はフォーカスアウトで、コンボは選択確定で1操作として確定する
         foreach (var control in _entityEditors)
             control.Leave += (_, _) => CommitEntityEdits();
 
-        foreach (var combo in new[] { _entityFacingCombo, _entityRespawnCombo, _entityDespawnCombo })
+        foreach (var combo in new[] { _entityFacingCombo, _entityRespawnCombo, _entityDespawnCombo, _entitySpawnGroupCombo })
             combo.SelectionChangeCommitted += (_, _) => CommitEntityEdits();
+
+        // 間隔の上書きは ON/OFF の切り替えで確定する（OFF にすると基本間隔の継承に戻る）
+        _entitySpawnOverrideCheck.CheckedChanged += (_, _) =>
+        {
+            if (_isRefreshing) return;
+
+            _entitySpawnIntervalNumeric.Enabled = _entitySpawnOverrideCheck.Checked;
+            CommitEntityEdits();
+        };
 
         // 自由入力可のコンボは SelectionChangeCommitted の時点で Text がまだ古いので、処理の後に確定する
         foreach (var combo in new[] { _entityKindCombo, _entityPaletteCombo })
@@ -216,6 +347,26 @@ public sealed partial class PropertyWindowControl
         _playerStartClearButton.Enabled = true;
     }
 
+    private void RefreshContinueRespawn()
+    {
+        var page = _context?.CurrentPage;
+        var point = page?.ContinueRespawn;
+
+        if (page == null || point == null)
+        {
+            _continueRespawnLabel.Text = "-";
+            _continueRespawnClearButton.Enabled = false;
+            return;
+        }
+
+        // Continue Point フラグが OFF の部屋では .def に出力されない（誤解を避けるため明示する）
+        var flagOn = page.Header.Flags.HasFlag(PageFlags.ContinuePoint);
+        _continueRespawnLabel.Text = flagOn
+            ? $"({point.X}, {point.Y})"
+            : $"({point.X}, {point.Y}) ※Continue Point OFFのため出力されません";
+        _continueRespawnClearButton.Enabled = true;
+    }
+
     private void RefreshEntitySection()
     {
         // Undoで配置が取り消された等、表示中のエンティティがページから消えていたら表示をやめる
@@ -253,11 +404,73 @@ public sealed partial class PropertyWindowControl
             ChoiceItem.Select(_entityFacingCombo, entity?.Properties.Facing);
             ChoiceItem.Select(_entityRespawnCombo, entity?.Properties.Respawn);
             ChoiceItem.Select(_entityDespawnCombo, ChoiceItem.FromBool(entity?.Properties.DespawnOffscreen));
+
+            RefreshSpawnSection(entity);
         }
         finally
         {
             _isRefreshing = wasRefreshing;
         }
+    }
+
+    /// <summary>
+    /// 出現設定（所属グループ・間隔の上書き）の表示を更新する。
+    /// 呼び出し側で _isRefreshing を立てておくこと。
+    /// </summary>
+    private void RefreshSpawnSection(EntityPlacement? entity)
+    {
+        var stage = _context?.CurrentStage;
+        var current = entity?.Properties.SpawnGroup;
+        var group = stage?.FindSpawnGroup(current);
+
+        _entitySpawnGroupCombo.BeginUpdate();
+        _entitySpawnGroupCombo.Items.Clear();
+        _entitySpawnGroupCombo.Items.Add(new ChoiceItem("(なし)", null));
+        foreach (var g in stage?.SpawnGroups ?? [])
+            _entitySpawnGroupCombo.Items.Add(new ChoiceItem(g.Id, g.Id));
+
+        // 定義が無いグループを参照している場合も、値を失わないよう選択肢に残す
+        if (current != null && group == null)
+            _entitySpawnGroupCombo.Items.Add(new ChoiceItem($"{current} (未定義)", current));
+        _entitySpawnGroupCombo.EndUpdate();
+        ChoiceItem.Select(_entitySpawnGroupCombo, current);
+
+        _entitySpawnManageButton.Enabled = stage != null;
+
+        var hasGroup = entity != null && current != null;
+        var overrideOn = hasGroup && entity!.Properties.SpawnIntervalFrames != null;
+
+        _entitySpawnMaxLabel.Text = group != null ? $"{group.MaxActive} 体（グループ共通）" : "-";
+
+        _entitySpawnOverrideCheck.Checked = overrideOn;
+        _entitySpawnOverrideCheck.Enabled = hasGroup;
+
+        var interval = entity?.Properties.SpawnIntervalFrames ?? group?.IntervalFrames ?? 1;
+        _entitySpawnIntervalNumeric.Value = Math.Clamp(interval, 1, SpawnIntervalMaximum);
+        _entitySpawnIntervalNumeric.Enabled = overrideOn;
+
+        _entitySpawnInfoLabel.Text = BuildSpawnInfo(entity, group);
+    }
+
+    private string BuildSpawnInfo(EntityPlacement? entity, SpawnGroup? group)
+    {
+        var current = entity?.Properties.SpawnGroup;
+        if (entity == null || current == null) return string.Empty;
+
+        if (group == null)
+            return $"グループ「{current}」が定義されていません（.def を出力できません）。";
+
+        var interval = _context?.CurrentStage?.ResolveSpawnInterval(entity) ?? group.IntervalFrames;
+        var lines = new List<string> { $"有効間隔 {interval}F" };
+
+        // 実効 respawn：地点の指定 → 部屋の既定
+        var respawn = entity.Properties.Respawn ?? _context?.CurrentPage?.EnemyRespawn;
+        if (respawn == EntityConstants.RespawnOnce)
+            lines.Add("初回のみ。間隔は使用しません");
+        else if (respawn == EntityConstants.RespawnUntilDefeated)
+            lines.Add("この地点の敵を1体倒すと発生停止");
+
+        return string.Join(Environment.NewLine, lines);
     }
 
     //========================
@@ -270,6 +483,13 @@ public sealed partial class PropertyWindowControl
 
         var entity = _entity;
         var before = EntitySnapshot.Capture(entity);
+
+        // 未所属の地点は間隔を持てない。所属していても上書き OFF なら継承（null）
+        var spawnGroup = ChoiceItem.GetValue(_entitySpawnGroupCombo);
+        int? spawnInterval = spawnGroup != null && _entitySpawnOverrideCheck.Checked
+            ? (int)_entitySpawnIntervalNumeric.Value
+            : null;
+
         var after = new EntitySnapshot(
             _entityIdTextBox.Text.Trim(),
             (int)_entityXNumeric.Value,
@@ -281,6 +501,8 @@ public sealed partial class PropertyWindowControl
                 Facing           = ChoiceItem.GetValue(_entityFacingCombo),
                 Respawn          = ChoiceItem.GetValue(_entityRespawnCombo),
                 DespawnOffscreen = ChoiceItem.ToBool(ChoiceItem.GetValue(_entityDespawnCombo)),
+                SpawnGroup          = spawnGroup,
+                SpawnIntervalFrames = spawnInterval,
             });
 
         if (before.SameAs(after)) return;
@@ -333,6 +555,14 @@ public sealed partial class PropertyWindowControl
             () => page.EnemyRespawn = oldValue));
     }
 
+    private void ClearContinueRespawn()
+    {
+        var page = _context?.CurrentPage;
+        if (page?.ContinueRespawn == null) return;
+
+        CommandRequested?.Invoke(new ContinueRespawnSetCommand(page, null));
+    }
+
     private void ClearPlayerStart()
     {
         var stage = _context?.CurrentStage;
@@ -359,10 +589,6 @@ public sealed partial class PropertyWindowControl
             => EntityId == other.EntityId
             && X == other.X
             && Y == other.Y
-            && Properties.Kind == other.Properties.Kind
-            && Properties.Palette == other.Properties.Palette
-            && Properties.Facing == other.Properties.Facing
-            && Properties.Respawn == other.Properties.Respawn
-            && Properties.DespawnOffscreen == other.Properties.DespawnOffscreen;
+            && Properties.SameAs(other.Properties);
     }
 }

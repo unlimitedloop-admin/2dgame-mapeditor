@@ -12,6 +12,7 @@ public partial class MainForm
         {
             _config = dialog.Result;
             ApplyNumberDisplayFormat();
+            ApplyAutoScrollTypeOnConnect();
             _nodeEditorForm?.SetShowPreview(_config.ShowNodePreview);
         }
     }

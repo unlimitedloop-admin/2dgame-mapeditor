@@ -34,6 +34,12 @@ public sealed class Stage
     /// </summary>
     public PlayerStart? PlayerStart { get; set; }
 
+    /// <summary>
+    /// 敵出現グループの定義（.def の spawnGroups）。空なら出力しない。
+    /// 敵配置の Properties.SpawnGroup から Id で参照される。
+    /// </summary>
+    public List<SpawnGroup> SpawnGroups { get; set; } = [];
+
     [JsonIgnore]
     public string? FilePath { get; set; }
 
@@ -164,6 +170,12 @@ public sealed class Stage
         Pages ??= [];
         MetaTiles ??= [];
         TagIds ??= [];
+        SpawnGroups ??= [];
+
+        foreach (var group in SpawnGroups)
+        {
+            group.Normalize();
+        }
 
         foreach (var page in Pages)
         {
@@ -243,6 +255,51 @@ public sealed class Stage
         }
     }
 
+    // =========================
+    // 敵出現グループ
+    // =========================
+
+    public SpawnGroup? FindSpawnGroup(string? id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        return SpawnGroups.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 指定グループに所属する敵配置（出現地点）を、ページ順・配置順で列挙する。
+    /// </summary>
+    public IEnumerable<(Page Page, EntityPlacement Entity)> EnumerateSpawnGroupMembers(string groupId)
+    {
+        return EnumerateEntities()
+            .Where(x => string.Equals(x.Entity.Properties.SpawnGroup, groupId, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// 地点の有効な出現間隔（上書き値があればそれ、無ければグループの基本間隔）。
+    /// グループ未所属・参照先不明なら null。
+    /// </summary>
+    public int? ResolveSpawnInterval(EntityPlacement entity)
+    {
+        var group = FindSpawnGroup(entity.Properties.SpawnGroup);
+        if (group == null) return null;
+
+        return entity.Properties.SpawnIntervalFrames ?? group.IntervalFrames;
+    }
+
+    /// <summary>
+    /// グループ ID の入力検査。問題が無ければ null、あれば理由を返す。
+    /// existingIds には自分自身を除いた既存 ID を渡す。
+    /// </summary>
+    public static string? ValidateSpawnGroupId(string? id, IEnumerable<string> existingIds)
+    {
+        var trimmed = id?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0) return "グループ ID を入力してください。";
+
+        return existingIds.Any(x => string.Equals(x, trimmed, StringComparison.Ordinal))
+            ? $"ID「{trimmed}」は既に使われています。"
+            : null;
+    }
+
     private void NormalizeMetaTileIds()
     {
         var usedIds = new HashSet<int>();
@@ -301,6 +358,8 @@ public sealed class Stage
 
         foreach (var metaTile in MetaTiles)
             clone.MetaTiles.Add(metaTile.Clone(keepId: true));
+
+        clone.SpawnGroups = [.. SpawnGroups.Select(g => g.Clone())];
 
         return clone;
     }
