@@ -41,6 +41,12 @@ public sealed class Page
     public string? EnemyRespawn { get; set; }
 
     /// <summary>
+    /// コンティニュー後の復帰位置（.def の stage.continues[]）。未設定なら null（ゲーム側既定）。
+    /// 部屋ヘッダの ContinuePoint フラグが立っている部屋でのみ出力される。v1.2.0〜
+    /// </summary>
+    public ContinueRespawn? ContinueRespawn { get; set; }
+
+    /// <summary>
     /// この部屋に配置されたエンティティ（.def の entities[] のうち、この部屋に属するもの）。
     /// </summary>
     public List<EntityPlacement> Entities { get; set; } = [];
@@ -82,7 +88,8 @@ public sealed class Page
             Header = Header.Clone(),
             TileMap = TileMap.Clone(),
             EnemyRespawn = EnemyRespawn,
-            Entities = [.. Entities.Select(e => e.Clone())]
+            ContinueRespawn = ContinueRespawn?.Clone(),
+            Entities =[.. Entities.Select(e => e.Clone())]
         };
 
         return clone;

@@ -16,6 +16,8 @@ public sealed partial class PropertyWindowControl
 
     private Label _playerStartLabel = null!;
     private Button _playerStartClearButton = null!;
+    private Label _continueRespawnLabel = null!;
+    private Button _continueRespawnClearButton = null!;
     private ComboBox _pageEnemyRespawnCombo = null!;
 
     private TextBox _entityIdTextBox = null!;
@@ -106,6 +108,37 @@ public sealed partial class PropertyWindowControl
 
         row.Controls.Add(valueLabel);
         row.Controls.Add(_playerStartClearButton);
+
+        AddRow(CreateLabel(labelText), row);
+        return valueLabel;
+    }
+
+    private Label AddContinueRespawnRow(string labelText)
+    {
+        var row = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            AutoSize = true,
+        };
+
+        var valueLabel = new Label
+        {
+            AutoSize = true,
+            Padding = new Padding(0, 6, 6, 0),
+            Text = "-",
+        };
+
+        _continueRespawnClearButton = new Button
+        {
+            Text = "クリア",
+            AutoSize = true,
+        };
+        _continueRespawnClearButton.Click += (_, _) => ClearContinueRespawn();
+
+        row.Controls.Add(valueLabel);
+        row.Controls.Add(_continueRespawnClearButton);
 
         AddRow(CreateLabel(labelText), row);
         return valueLabel;
@@ -314,6 +347,26 @@ public sealed partial class PropertyWindowControl
         _playerStartClearButton.Enabled = true;
     }
 
+    private void RefreshContinueRespawn()
+    {
+        var page = _context?.CurrentPage;
+        var point = page?.ContinueRespawn;
+
+        if (page == null || point == null)
+        {
+            _continueRespawnLabel.Text = "-";
+            _continueRespawnClearButton.Enabled = false;
+            return;
+        }
+
+        // Continue Point フラグが OFF の部屋では .def に出力されない（誤解を避けるため明示する）
+        var flagOn = page.Header.Flags.HasFlag(PageFlags.ContinuePoint);
+        _continueRespawnLabel.Text = flagOn
+            ? $"({point.X}, {point.Y})"
+            : $"({point.X}, {point.Y}) ※Continue Point OFFのため出力されません";
+        _continueRespawnClearButton.Enabled = true;
+    }
+
     private void RefreshEntitySection()
     {
         // Undoで配置が取り消された等、表示中のエンティティがページから消えていたら表示をやめる
@@ -500,6 +553,14 @@ public sealed partial class PropertyWindowControl
         CommandRequested?.Invoke(new ActionCommand(
             () => page.EnemyRespawn = newValue,
             () => page.EnemyRespawn = oldValue));
+    }
+
+    private void ClearContinueRespawn()
+    {
+        var page = _context?.CurrentPage;
+        if (page?.ContinueRespawn == null) return;
+
+        CommandRequested?.Invoke(new ContinueRespawnSetCommand(page, null));
     }
 
     private void ClearPlayerStart()

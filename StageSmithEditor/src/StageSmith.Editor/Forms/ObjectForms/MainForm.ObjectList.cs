@@ -61,7 +61,7 @@ public partial class MainForm
         if (_context.CurrentPageIndex != pageIndex)
             _context.SetPage(pageIndex);
 
-        _objectPalette.SetPlayerStartMode(false);
+        _objectPalette.SetPointModesOff();
         SetToolMode(EditorToolMode.Object);
 
         _objectTool?.Select(hit.Entity);

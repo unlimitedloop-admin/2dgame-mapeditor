@@ -25,6 +25,7 @@ public sealed class ObjectPaletteControl : UserControl
     private readonly EntityTemplateListControl _templateList;
     private readonly ComboBox _snapCombo;
     private readonly CheckBox _playerStartToggle;
+    private readonly CheckBox _continuePointToggle;
 
     private EditorProject? _project;
     private SpriteSheetImageCache? _imageCache;
@@ -40,6 +41,7 @@ public sealed class ObjectPaletteControl : UserControl
     public event Action<EntityTemplate>? TemplateSelected;
     public event Action<int>? SnapSizeChanged;
     public event Action<bool>? PlayerStartModeChanged;
+    public event Action<bool>? ContinuePointModeChanged;
 
     public int SnapSize => (_snapCombo.SelectedItem as SnapItem)?.Size ?? 1;
 
@@ -149,9 +151,21 @@ public sealed class ObjectPaletteControl : UserControl
         _toolTip.SetToolTip(_playerStartToggle,
             "ON の間、マップ上の左クリックでプレイヤー開始位置（stage.start）を設定します。\n開始位置マーカーの右クリックで解除します。");
 
+        _continuePointToggle = new CheckBox
+        {
+            Text = "コンティニュー復帰位置を置く",
+            Appearance = Appearance.Button,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Dock = DockStyle.Bottom,
+            Height = 28,
+        };
+        _toolTip.SetToolTip(_continuePointToggle,
+            "ON の間、マップ上の左クリックで、表示中の部屋のコンティニュー復帰位置（stage.continues）を設定します。\n復帰位置マーカーの右クリックで解除します。\n部屋ヘッダの Continue Point フラグが ON の部屋でのみ .def に出力されます。");
+
         Controls.Add(split);
         Controls.Add(sheetRow);
         Controls.Add(_playerStartToggle);
+        Controls.Add(_continuePointToggle);
 
         // シート表示とテンプレート一覧の分割位置は、ユーザーが分割線を動かすまで全体の 55% に保つ。
         // ドッキングの復元中はペインが一時的に小さく、その瞬間に一度だけ設定すると
@@ -175,7 +189,18 @@ public sealed class ObjectPaletteControl : UserControl
 
         _addSheetButton.Click += (_, _) => SheetAddRequested?.Invoke();
 
-        _playerStartToggle.CheckedChanged += (_, _) => PlayerStartModeChanged?.Invoke(_playerStartToggle.Checked);
+        // 開始位置モードと復帰位置モードは同時に ON にしない
+        _playerStartToggle.CheckedChanged += (_, _) =>
+        {
+            if (_playerStartToggle.Checked) _continuePointToggle.Checked = false;
+            PlayerStartModeChanged?.Invoke(_playerStartToggle.Checked);
+        };
+
+        _continuePointToggle.CheckedChanged += (_, _) =>
+        {
+            if (_continuePointToggle.Checked) _playerStartToggle.Checked = false;
+            ContinuePointModeChanged?.Invoke(_continuePointToggle.Checked);
+        };
 
         _enemySettingsButton.Click += (_, _) => EnemyDefinitionSettingsRequested?.Invoke();
 
@@ -309,6 +334,19 @@ public sealed class ObjectPaletteControl : UserControl
     public void SetPlayerStartMode(bool enabled)
     {
         _playerStartToggle.Checked = enabled;
+    }
+
+    /// <summary>コンティニュー復帰位置モードの ON/OFF を切り替える（変化した場合は ContinuePointModeChanged を発火）。</summary>
+    public void SetContinuePointMode(bool enabled)
+    {
+        _continuePointToggle.Checked = enabled;
+    }
+
+    /// <summary>開始位置・復帰位置の両モードを OFF にする。</summary>
+    public void SetPointModesOff()
+    {
+        _playerStartToggle.Checked = false;
+        _continuePointToggle.Checked = false;
     }
 
     public void SetReadOnly(bool isReadOnly)

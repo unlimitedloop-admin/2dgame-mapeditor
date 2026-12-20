@@ -398,7 +398,7 @@ public partial class MainForm
             if (_currentMode != EditorToolMode.Object)
             {
                 _objectTool?.ClearSelection();
-                _objectPalette.SetPlayerStartMode(false);
+                _objectPalette.SetPointModesOff();
             }
 
             // Objectツールに切り替えたら、オブジェクト表示を自動的にONにする（Markerと同じ流儀）
