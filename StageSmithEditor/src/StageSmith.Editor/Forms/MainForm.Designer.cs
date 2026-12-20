@@ -223,6 +223,7 @@ namespace StageSmith.Editor
             _menuToolsBucket     = new ToolStripMenuItem("Bucket")    { ShortcutKeyDisplayString = "B" };
             _menuToolsMarker     = new ToolStripMenuItem("Marker")    { ShortcutKeyDisplayString = "K" };
             _menuToolsObject     = new ToolStripMenuItem("Object")    { ShortcutKeyDisplayString = "O" };
+            _menuToolsSpawnGroups = new ToolStripMenuItem("Spawn Groups...");
             _menuToolsOptions    = new ToolStripMenuItem("Options...");
 
             _menuTools.DropDownItems.AddRange([
@@ -231,6 +232,8 @@ namespace StageSmith.Editor
                 _menuToolsBucket,
                 _menuToolsMarker,
                 _menuToolsObject,
+                new ToolStripSeparator(),
+                _menuToolsSpawnGroups,
                 new ToolStripSeparator(),
                 _menuToolsOptions,
             ]);
@@ -405,6 +408,7 @@ namespace StageSmith.Editor
         private ToolStripMenuItem _menuToolsBucket      = null!;
         private ToolStripMenuItem _menuToolsMarker      = null!;
         private ToolStripMenuItem _menuToolsObject      = null!;
+        private ToolStripMenuItem _menuToolsSpawnGroups = null!;
         private ToolStripMenuItem _menuToolsOptions     = null!;
 
         // Window

@@ -138,6 +138,7 @@ public sealed partial class PropertyWindowControl : UserControl
         _pageRemarksTextBox = AddTextRow("Remarks");
         _pageTagsBadgesPanel = AddTagsRow("Tags", OnEditPageTagsClick);
         _pageEnemyRespawnCombo = AddChoiceRow("Enemy Respawn", combo => ChoiceItem.FillRespawn(combo, "(既定)"));
+        _continueRespawnLabel = AddContinueRespawnRow("Continue Pos");
 
         // 選択中エンティティの編集は頻繁に使うため、長い Page Header より上に置く
         InitializeEntitySection();
@@ -235,6 +236,7 @@ public sealed partial class PropertyWindowControl : UserControl
         RebuildTagBadges(_pageTagsBadgesPanel, _context.Project, page?.TagIds);
         ChoiceItem.Select(_pageEnemyRespawnCombo, page?.EnemyRespawn);
         _pageEnemyRespawnCombo.Enabled = page != null;
+        RefreshContinueRespawn();
 
         if (page != null)
         {
@@ -276,7 +278,8 @@ public sealed partial class PropertyWindowControl : UserControl
         if (page == null) return;
 
         var oldHeader = page.Header;
-        var newHeader = BuildHeaderFromControls();
+        var newHeader = BuildHeaderFromControls()
+            .WithAutoScrollForNewConnections(oldHeader, _context!.AutoScrollTypeOnConnect);
 
         if (oldHeader.ToBytes().SequenceEqual(newHeader.ToBytes())) return;
 

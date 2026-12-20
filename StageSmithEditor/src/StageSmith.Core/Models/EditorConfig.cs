@@ -63,6 +63,12 @@ public class EditorConfig
     public bool AutoLoadSheetDefinition { get; set; } = true;
 
     /// <summary>
+    /// 隣接部屋（左右上下）を新たに設定したとき、その方向のスクロール種別が None なら
+    /// 自動で設定する種別。None の場合は自動設定しない。
+    /// </summary>
+    public ScrollType AutoScrollTypeOnConnect { get; set; } = ScrollType.Free;
+
+    /// <summary>
     /// EditorPropertiesDialog等でCancel時に元設定を汚さないための複製。
     /// 全プロパティが値型/stringのみのため MemberwiseClone で十分。
     /// </summary>

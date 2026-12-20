@@ -77,6 +77,28 @@ public sealed class ObjectTool : IPixelTool
 
     private bool _isPlacingPlayerStart;
 
+    /// <summary>
+    /// true の間は、左クリックでエンティティではなくコンティニュー復帰位置（現在の部屋）を設定する（右クリックで解除）。
+    /// </summary>
+    public bool IsPlacingContinuePoint
+    {
+        get => _isPlacingContinuePoint;
+        set
+        {
+            if (_isPlacingContinuePoint == value) return;
+
+            _isPlacingContinuePoint = value;
+            _drag = null;
+            if (value) Select(null);
+            _invalidate();
+        }
+    }
+
+    private bool _isPlacingContinuePoint;
+
+    /// <summary>開始位置・復帰位置のいずれかを置くモードか。</summary>
+    public bool IsPlacingPoint => IsPlacingPlayerStart || IsPlacingContinuePoint;
+
     /// <summary>配置プレビューを出す位置（スナップ済みの足元）。出さない場合は null。</summary>
     public (int X, int Y)? PreviewFoot
     {
@@ -85,7 +107,7 @@ public sealed class ObjectTool : IPixelTool
             if (HoverPoint is not { } p || !EntityConstants.IsInsideRoom(p.X, p.Y) || _drag != null)
                 return null;
 
-            if (!IsPlacingPlayerStart && (IsHoveringEntity || _getTemplate() == null))
+            if (!IsPlacingPoint && (IsHoveringEntity || _getTemplate() == null))
                 return null;
 
             return EntityGeometry.SnapFoot(p.X, p.Y, SnapSize);
@@ -146,9 +168,10 @@ public sealed class ObjectTool : IPixelTool
         var page = _getPage();
         if (page == null) return;
 
-        if (IsPlacingPlayerStart)
+        if (IsPlacingPoint)
         {
-            SetPlayerStartAt(page, px, py);
+            if (IsPlacingPlayerStart) SetPlayerStartAt(page, px, py);
+            else SetContinueRespawnAt(page, px, py);
             return;
         }
 
@@ -208,7 +231,7 @@ public sealed class ObjectTool : IPixelTool
         }
 
         var page = _getPage();
-        IsHoveringEntity = !IsPlacingPlayerStart && page != null && HitTest(page, px, py) != null;
+        IsHoveringEntity = !IsPlacingPoint && page != null && HitTest(page, px, py) != null;
         _invalidate();
     }
 
@@ -238,6 +261,14 @@ public sealed class ObjectTool : IPixelTool
             // 開始位置マーカー上の右クリックで解除
             if (_getStage() is { } stage && HitTestPlayerStart(stage, page, px, py))
                 ExecutePlayerStart(stage, null);
+            return;
+        }
+
+        if (IsPlacingContinuePoint)
+        {
+            // 復帰位置マーカー上の右クリックで解除
+            if (HitTestContinueRespawn(page, px, py))
+                ExecuteContinueRespawn(page, null);
             return;
         }
 
@@ -303,6 +334,30 @@ public sealed class ObjectTool : IPixelTool
 
         var (x, y) = EntityGeometry.SnapFoot(px, py, SnapSize);
         ExecutePlayerStart(stage, new PlayerStart { PageId = page.Id, X = x, Y = y });
+    }
+
+    private static bool HitTestContinueRespawn(Page page, int px, int py)
+    {
+        return page.ContinueRespawn is { } point
+            && EntityGeometry.GetPlayerStartBounds(point.X, point.Y).Contains(px, py);
+    }
+
+    private void SetContinueRespawnAt(Page page, int px, int py)
+    {
+        if (_commandManager.IsReadOnly) return;
+        if (!EntityConstants.IsInsideRoom(px, py)) return;
+
+        var (x, y) = EntityGeometry.SnapFoot(px, py, SnapSize);
+        ExecuteContinueRespawn(page, new ContinueRespawn { X = x, Y = y });
+    }
+
+    private void ExecuteContinueRespawn(Page page, ContinueRespawn? value)
+    {
+        var command = new ContinueRespawnSetCommand(page, value);
+        if (!command.HasChanges) return;
+
+        _commandManager.Execute(command);
+        _invalidate();
     }
 
     private void ExecutePlayerStart(Stage stage, PlayerStart? value)
