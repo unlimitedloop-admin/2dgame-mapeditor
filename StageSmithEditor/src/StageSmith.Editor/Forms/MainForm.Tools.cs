@@ -410,6 +410,10 @@ public partial class MainForm
                 _menuViewMarkerOverlay.Checked = true;
 
             UpdateToolbarCheckedState();
+
+            // メタタイルブラシのプレビューはペンツール中のみ表示する
+            if (_context.SelectedMetaTile != null)
+                RefreshMapViewBrushPreview();
             _mapView.Invalidate();
         };
     }

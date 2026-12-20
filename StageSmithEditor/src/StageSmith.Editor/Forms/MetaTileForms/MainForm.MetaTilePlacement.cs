@@ -45,7 +45,10 @@ public partial class MainForm
 
     private bool IsMetaTileBrushActive()
     {
-        return _context.CurrentBrushKind == EditorBrushKind.MetaTile
+        // メタタイルブラシはペンツール専用。選択範囲・バケツ・マーカー等に切り替えたら、
+        // ブラシ自体は保持したまま入力の横取り・配置・プレビューをやめる（ペンに戻せば再開）。
+        return _currentMode == Core.Constants.EditorToolMode.Pen
+            && _context.CurrentBrushKind == EditorBrushKind.MetaTile
             && _context.SelectedMetaTile != null;
     }
 
@@ -86,13 +89,8 @@ public partial class MainForm
         if ((ModifierKeys & Keys.Alt) != 0)
             return false;
 
-        // オブジェクト配置ツール使用中はマップへのクリックをエンティティ配置に使うため、MetaTile は置かない。
-        if (_currentMode == Core.Constants.EditorToolMode.Object)
-            return false;
-
-        return _page?.TileMap != null
-            && _context.CurrentBrushKind == EditorBrushKind.MetaTile
-            && _context.SelectedMetaTile != null;
+        // ペンツール以外では置かない（オブジェクト配置・選択範囲・バケツ等のクリックを奪わない）。
+        return _page?.TileMap != null && IsMetaTileBrushActive();
     }
 
     private void BeginMetaTileDragPlace()
@@ -164,8 +162,7 @@ public partial class MainForm
 
     private void RefreshMapViewBrushPreview()
     {
-        if (_context.CurrentBrushKind == EditorBrushKind.MetaTile &&
-            _context.SelectedMetaTile != null)
+        if (IsMetaTileBrushActive())
         {
             _mapView.PreviewTileId = -1;
             _mapView.PreviewMetaTile = _context.SelectedMetaTile;
