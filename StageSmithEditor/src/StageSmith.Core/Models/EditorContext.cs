@@ -28,6 +28,12 @@ public class EditorContext
     //========================
     public EditorProject? Project { get; set; }
 
+    /// <summary>
+    /// 隣接部屋を新たに設定した方向のスクロールが None の場合に自動設定する種別。
+    /// None の場合は自動設定しない。EditorConfig.AutoScrollTypeOnConnect の実行時反映先。
+    /// </summary>
+    public Constants.ScrollType AutoScrollTypeOnConnect { get; set; } = Constants.ScrollType.Free;
+
     //========================
     // 現在位置
     //========================

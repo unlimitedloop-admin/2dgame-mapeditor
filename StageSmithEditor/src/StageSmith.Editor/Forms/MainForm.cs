@@ -229,6 +229,7 @@ public partial class MainForm : Form
 
         ApplyViewStateFromConfig();
         ApplyNumberDisplayFormat();
+        ApplyAutoScrollTypeOnConnect();
     }
 
     private void MainForm_Load(object sender, EventArgs e)

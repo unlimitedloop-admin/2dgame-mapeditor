@@ -53,7 +53,7 @@ public sealed class CreateAdjacentPageCommand : ICommand
             _stage.Pages.Insert(_insertIndex, _newPage);
         }
 
-        ConnectBothWays(_currentPage, _newPage, _direction);
+        ConnectBothWays(_currentPage, _newPage, _direction, _context.AutoScrollTypeOnConnect);
 
         _context.SetPage(_insertIndex);
     }
@@ -89,15 +89,17 @@ public sealed class CreateAdjacentPageCommand : ICommand
         return newPage;
     }
 
-    private static void ConnectBothWays(Page currentPage, Page newPage, PageDirection direction)
+    private static void ConnectBothWays(Page currentPage, Page newPage, PageDirection direction, ScrollType autoScroll)
     {
-        var currentHeader = currentPage.Header;
+        var currentBefore = currentPage.Header;
+        var currentHeader = currentBefore;
         SetAdjacentRoomId(ref currentHeader, direction, newPage.Header.RoomId);
-        currentPage.Header = currentHeader;
+        currentPage.Header = currentHeader.WithAutoScrollForNewConnections(currentBefore, autoScroll);
 
-        var newHeader = newPage.Header;
+        var newBefore = newPage.Header;
+        var newHeader = newBefore;
         SetAdjacentRoomId(ref newHeader, GetOppositeDirection(direction), currentPage.Header.RoomId);
-        newPage.Header = newHeader;
+        newPage.Header = newHeader.WithAutoScrollForNewConnections(newBefore, autoScroll);
     }
 
     private static void SetAdjacentRoomId(ref PageHeader header, PageDirection direction, byte roomId)

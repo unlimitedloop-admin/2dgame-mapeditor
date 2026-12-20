@@ -18,6 +18,7 @@ public sealed class EditorPropertiesDialog : Form
     private readonly CheckBox _keepSelectedTileCheckBox;
     private readonly CheckBox _showNodePreviewCheckBox;
     private readonly NumericUpDown _defaultClearTileIdUpDown;
+    private readonly ComboBox _autoScrollTypeCombo;
 
     // ---- Project タブ ----
     private readonly CheckBox _useStageSubFolderCheckBox;
@@ -36,7 +37,7 @@ public sealed class EditorPropertiesDialog : Form
 
         Text            = "Options";
         StartPosition   = FormStartPosition.CenterParent;
-        ClientSize      = new Size(420, 340);
+        ClientSize      = new Size(420, 380);
         MinimizeBox     = false;
         MaximizeBox     = false;
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -44,7 +45,7 @@ public sealed class EditorPropertiesDialog : Form
         var tabControl = new TabControl
         {
             Location = new Point(12, 12),
-            Size     = new Size(396, 260),
+            Size     = new Size(396, 300),
         };
 
         var generalTab = new TabPage("General");
@@ -130,7 +131,35 @@ public sealed class EditorPropertiesDialog : Form
         _decimalRadio.CheckedChanged += (_, _) => UpdateClearTileIdFormat();
         UpdateClearTileIdFormat();
 
+        var autoScrollLabel = new Label
+        {
+            Text     = "隣接部屋を設定したとき、スクロールが None なら自動で設定する種別:",
+            Location = new Point(16, 208),
+            AutoSize = true,
+        };
+
+        _autoScrollTypeCombo = new ComboBox
+        {
+            Location      = new Point(16, 228),
+            Width         = 160,
+            DropDownStyle = ComboBoxStyle.DropDownList,
+        };
+        foreach (var type in Enum.GetValues<ScrollType>())
+            _autoScrollTypeCombo.Items.Add(type);
+        _autoScrollTypeCombo.SelectedItem = Result.AutoScrollTypeOnConnect;
+
+        var autoScrollNote = new Label
+        {
+            Text      = "None を選ぶと自動設定しません。",
+            Location  = new Point(184, 231),
+            AutoSize  = true,
+            ForeColor = Color.DimGray,
+        };
+
         generalTab.Controls.Add(displayFormatGroup);
+        generalTab.Controls.Add(autoScrollLabel);
+        generalTab.Controls.Add(_autoScrollTypeCombo);
+        generalTab.Controls.Add(autoScrollNote);
         generalTab.Controls.Add(_keepSelectedTileCheckBox);
         generalTab.Controls.Add(_showNodePreviewCheckBox);
         generalTab.Controls.Add(clearTileLabel);
@@ -238,7 +267,7 @@ public sealed class EditorPropertiesDialog : Form
         {
             Text         = "OK",
             DialogResult = DialogResult.OK,
-            Location     = new Point(ClientSize.Width - 170, 284),
+            Location     = new Point(ClientSize.Width - 170, 324),
             Size         = new Size(75, 26),
         };
 
@@ -246,7 +275,7 @@ public sealed class EditorPropertiesDialog : Form
         {
             Text         = "キャンセル",
             DialogResult = DialogResult.Cancel,
-            Location     = new Point(ClientSize.Width - 85, 284),
+            Location     = new Point(ClientSize.Width - 85, 324),
             Size         = new Size(75, 26),
         };
 
@@ -272,6 +301,7 @@ public sealed class EditorPropertiesDialog : Form
         Result.KeepSelectedTileOnPageChange = _keepSelectedTileCheckBox.Checked;
         Result.ShowNodePreview = _showNodePreviewCheckBox.Checked;
         Result.DefaultClearTileId = (byte)_defaultClearTileIdUpDown.Value;
+        Result.AutoScrollTypeOnConnect = _autoScrollTypeCombo.SelectedItem is ScrollType t ? t : ScrollType.Free;
 
         Result.UseStageSubFolder = _useStageSubFolderCheckBox.Checked;
         Result.UseProjectSubDirectory = _useProjectSubDirectoryCheckBox.Checked;

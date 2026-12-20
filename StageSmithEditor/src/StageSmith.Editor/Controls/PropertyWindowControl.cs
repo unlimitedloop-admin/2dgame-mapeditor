@@ -278,7 +278,8 @@ public sealed partial class PropertyWindowControl : UserControl
         if (page == null) return;
 
         var oldHeader = page.Header;
-        var newHeader = BuildHeaderFromControls();
+        var newHeader = BuildHeaderFromControls()
+            .WithAutoScrollForNewConnections(oldHeader, _context!.AutoScrollTypeOnConnect);
 
         if (oldHeader.ToBytes().SequenceEqual(newHeader.ToBytes())) return;
 
