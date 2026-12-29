@@ -291,8 +291,8 @@ public sealed class ObjectPaletteControl : UserControl
 
             _sheetCombo.EndUpdate();
 
-            var index = selectedId.HasValue
-                ? _project!.SpriteSheets.FindIndex(s => s.Id == selectedId.Value)
+            var index = selectedId.HasValue && _project is not null
+                ? _project.SpriteSheets.FindIndex(s => s.Id == selectedId.Value)
                 : -1;
 
             if (index < 0 && _sheetCombo.Items.Count > 0)
